@@ -1,0 +1,71 @@
+name: Windows release
+
+# Produces aurum-2.5.0-win64.zip (GUI wallet) and adds it to the existing
+# v2.5.0 release. Linux and macOS assets are not removed.
+# The job runs on ubuntu-latest. The compile itself uses Ubuntu 18.04 in
+# Docker because this tree's Qt 5.9.8 depends build needs that mingw.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-release.yml
+      - ci/windows-release-build.sh
+      - depends/packages/zlib.mk
+
+permissions:
+  contents: write
+
+jobs:
+  win64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache \
+            /usr/local/share/boost \
+            /usr/share/swift \
+            /usr/local/graalvm \
+            /usr/local/.ghcup \
+            /opt/microsoft \
+            /usr/local/share/powershell \
+            /usr/share/miniconda
+          sudo apt-get clean
+          docker image prune -af || true
+          df -h
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cross-compile Windows GUI wallet
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src ubuntu:18.04 bash /src/ci/windows-release-build.sh
+
+      - name: Confirm the zip contains the GUI
+        run: |
+          unzip -l aurum-2.5.0-win64.zip
+          unzip -l aurum-2.5.0-win64.zip | grep -q 'aurum-qt.exe'
+          unzip -l aurum-2.5.0-win64.zip | grep -q 'aurumd.exe'
+          unzip -l aurum-2.5.0-win64.zip | grep -q 'README.txt'
+
+      - name: Upload to the existing v2.5.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v2.5.0 aurum-2.5.0-win64.zip --repo SariKuHu/Aurum --clobber
+          gh release download v2.5.0 --repo SariKuHu/Aurum -p 'SHA256SUMS-2.5.0.txt' -O SHA256SUMS-2.5.0.txt
+          sum="$(sha256sum aurum-2.5.0-win64.zip)"
+          grep -v ' aurum-2.5.0-win64.zip$' SHA256SUMS-2.5.0.txt > SHA256SUMS-2.5.0.txt.new || true
+          printf '%s\n' "$sum" >> SHA256SUMS-2.5.0.txt.new
+          mv SHA256SUMS-2.5.0.txt.new SHA256SUMS-2.5.0.txt
+          # Keep the Linux and macOS lines that were already in the file.
+          grep -q 'aurum-2.5.0-linux-x86_64.tar.gz' SHA256SUMS-2.5.0.txt
+          grep -q 'aurum-2.5.0-macos-arm64.tar.gz' SHA256SUMS-2.5.0.txt
+          grep -q 'aurum-2.5.0-win64.zip' SHA256SUMS-2.5.0.txt
+          gh release upload v2.5.0 SHA256SUMS-2.5.0.txt --repo SariKuHu/Aurum --clobber
+          gh release view v2.5.0 --repo SariKuHu/Aurum
