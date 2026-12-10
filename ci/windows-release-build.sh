@@ -84,7 +84,11 @@ for path in search:
 missing = []
 seen = set()
 for exe in sorted(glob.glob("dist/*.exe")):
-    out = subprocess.check_output(["x86_64-w64-mingw32-objdump", "-p", exe], text=True, errors="replace")
+    out = subprocess.check_output(
+        ["x86_64-w64-mingw32-objdump", "-p", exe],
+        universal_newlines=True,
+        errors="replace",
+    )
     for line in out.splitlines():
         line = line.strip()
         if not line.startswith("DLL Name:"):
