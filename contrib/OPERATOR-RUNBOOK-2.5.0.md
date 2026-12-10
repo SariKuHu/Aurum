@@ -71,7 +71,7 @@ Install `acg-tip-watch.timer` on **node01** (plan target). Reference install is 
 
 - Linux (glibc 2.27): `aurum/release/linux-glibc2.27/` (+ `lib/`, set `LD_LIBRARY_PATH`)
 - macOS arm64 daemon tools: `aurum/release/macos-arm64/`
-- **Qt desktop wallet (macOS arm64)**: build in progress on the dev Mac (`brew install qt@5`, `configure --with-gui=qt5`). Until `release/macos-arm64/aurum-qt` exists, use `aurumd` + existing datadir to finish header sync.
+- **Qt desktop wallet (macOS arm64)**: `aurum/release/macos-arm64/aurum-qt` (~14 MB, v2.5.0.0). Ship via GitHub Release with the daemon tarball; QR codes need `libqrencode` if you rebuild with `--with-gui=qt5` after installing it.
 
 ## Verification checklist
 
