@@ -17,4 +17,4 @@ export LD_LIBRARY_PATH=/path/to/lib
 
 **`aurum-qt`** (Apple silicon) is included in `macos-arm64/`. Intel Mac and Windows GUI builds are not in this drop—use Linux/macOS daemons or build from source. Existing `wallet.dat` and datadir through block 252213 remain valid—no genesis resync.
 
-Operator steps for seeds and explorer: `contrib/OPERATOR-RUNBOOK-2.5.0.md`.
+After upgrading, use the public DNS seeds in your `aurum.conf` and confirm your node passes block 252,213.

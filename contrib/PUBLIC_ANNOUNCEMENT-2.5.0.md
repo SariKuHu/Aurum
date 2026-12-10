@@ -46,10 +46,6 @@ Explorer: https://blocks.aurumcrypto.gold
 
 - Windows desktop installer (use Linux node or build from source)  
 - Intel Mac GUI (Apple Silicon `aurum-qt` only in published tarballs)  
-- Some legacy seeds (e.g. **node02**, **node04**) may still need operator upgrades — see operator runbook for infra status.
+- Windows desktop installer and Intel Mac GUI are not in the published tarballs (build from source if needed).
 
 Questions: GitHub https://github.com/SariKuHu/Aurum/issues  
-
----
-
-*Operators: see `contrib/OPERATOR-RUNBOOK-2.5.0.md` in the Aurum repository for VPS checklist (not for public channels).*
