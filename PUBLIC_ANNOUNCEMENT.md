@@ -16,7 +16,7 @@ https://github.com/SariKuHu/Aurum/releases/tag/v2.5.0
 
 - Linux Ubuntu x64: https://github.com/SariKuHu/Aurum/releases/download/v2.5.0/aurum-2.5.0-linux-x86_64.tar.gz
 - Mac, Apple silicon (arm64, not Intel x64): https://github.com/SariKuHu/Aurum/releases/download/v2.5.0/aurum-2.5.0-macos-arm64.dmg
-- Windows: the Windows build is still being prepared.
+- Windows: https://github.com/SariKuHu/Aurum/releases/download/v2.5.0/aurum-2.5.0-win64.zip
 
 Checksums are in `SHA256SUMS-2.5.0.txt` on that release.
 
