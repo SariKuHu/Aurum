@@ -122,7 +122,9 @@ case "$subsystem" in
     exit 1
     ;;
 esac
-if ! strings dist/aurum-qt.exe | grep -F '2.5.0' >/dev/null; then
+# Search the file directly. A pipe into grep -q trips pipefail via SIGPIPE
+# even when 2.5.0 is present.
+if ! grep -a -F -q '2.5.0' dist/aurum-qt.exe; then
   echo "aurum-qt.exe does not contain version 2.5.0"
   exit 1
 fi
