@@ -111,12 +111,18 @@ if missing:
     raise SystemExit("missing runtime DLLs: " + ", ".join(missing))
 PY
 
-if ! x86_64-w64-mingw32-objdump -p dist/aurum-qt.exe | grep -q 'Windows GUI'; then
-  echo "aurum-qt.exe is not a Windows GUI subsystem binary"
-  x86_64-w64-mingw32-objdump -p dist/aurum-qt.exe | grep -i subsystem || true
-  exit 1
-fi
-if ! strings dist/aurum-qt.exe | grep -q '2.5.0'; then
+# Capture first. grep -q under pipefail exits early and SIGPIPE makes
+# objdump/strings look like a failed compile even when the match is present.
+subsystem="$(x86_64-w64-mingw32-objdump -p dist/aurum-qt.exe)"
+case "$subsystem" in
+  *"Windows GUI"*) ;;
+  *)
+    echo "aurum-qt.exe is not a Windows GUI subsystem binary"
+    printf '%s\n' "$subsystem" | grep -i subsystem || true
+    exit 1
+    ;;
+esac
+if ! strings dist/aurum-qt.exe | grep -F '2.5.0' >/dev/null; then
   echo "aurum-qt.exe does not contain version 2.5.0"
   exit 1
 fi
@@ -140,8 +146,12 @@ rm -f /src/aurum-2.5.0-win64.zip
   cd dist
   zip -9 -r /src/aurum-2.5.0-win64.zip .
 )
-unzip -l /src/aurum-2.5.0-win64.zip
-unzip -l /src/aurum-2.5.0-win64.zip | grep -q 'aurum-qt.exe'
+ziplist="$(unzip -l /src/aurum-2.5.0-win64.zip)"
+printf '%s\n' "$ziplist"
+case "$ziplist" in
+  *aurum-qt.exe*) ;;
+  *) echo "zip is missing aurum-qt.exe"; exit 1 ;;
+esac
 chmod a+r /src/aurum-2.5.0-win64.zip
 file dist/*.exe || true
 ls -lh /src/aurum-2.5.0-win64.zip dist

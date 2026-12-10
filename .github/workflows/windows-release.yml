@@ -47,10 +47,20 @@ jobs:
 
       - name: Confirm the zip contains the GUI
         run: |
-          unzip -l aurum-2.5.0-win64.zip
-          unzip -l aurum-2.5.0-win64.zip | grep -q 'aurum-qt.exe'
-          unzip -l aurum-2.5.0-win64.zip | grep -q 'aurumd.exe'
-          unzip -l aurum-2.5.0-win64.zip | grep -q 'README.txt'
+          ziplist="$(unzip -l aurum-2.5.0-win64.zip)"
+          printf '%s\n' "$ziplist"
+          case "$ziplist" in
+            *aurum-qt.exe*) ;;
+            *) echo "zip is missing aurum-qt.exe"; exit 1 ;;
+          esac
+          case "$ziplist" in
+            *aurumd.exe*) ;;
+            *) echo "zip is missing aurumd.exe"; exit 1 ;;
+          esac
+          case "$ziplist" in
+            *README.txt*) ;;
+            *) echo "zip is missing README.txt"; exit 1 ;;
+          esac
 
       - name: Upload to the existing v2.5.0 release
         env:
