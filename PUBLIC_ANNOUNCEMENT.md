@@ -1,7 +1,5 @@
 # Aurum Crypto Gold 2.5.0 — public announcement
 
-**Copy below for Telegram, Discord, and social posts.**
-
 ---
 
 🔶 **Aurum Crypto Gold (ACG) 2.5.0 is released**
