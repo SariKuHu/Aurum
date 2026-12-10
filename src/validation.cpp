@@ -6,6 +6,7 @@
 #include <validation.h>
 
 #include <arith_uint256.h>
+#include <auxpow.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <checkqueue.h>
@@ -1163,8 +1164,16 @@ bool ReadBlockFromDisk(CBlock& block, const FlatFilePos& pos, const Consensus::P
         return error("%s: Deserialize or I/O error - %s at %s", __func__, e.what(), pos.ToString());
     }
 
-    // Check the header
-    if (!CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
+    // Auxpow blocks commit the proof in the parent header. The 80-byte hash does not meet the target.
+    bool headerOk = false;
+    if (block.IsAuxpow()) {
+        headerOk = block.auxpow
+            && block.auxpow->Check(block.GetHash(), consensusParams.nAuxpowChainId)
+            && CheckProofOfWork(block.auxpow->GetParentBlockHash(), block.nBits, consensusParams);
+    } else {
+        headerOk = CheckProofOfWork(block.GetHash(), block.nBits, consensusParams);
+    }
+    if (!headerOk)
         return error("ReadBlockFromDisk: Errors in block header at %s", pos.ToString());
 
     return true;
@@ -3263,9 +3272,16 @@ static bool FindUndoPos(CValidationState &state, int nFile, FlatFilePos &pos, un
 
 static bool CheckBlockHeader(const CBlockHeader& block, CValidationState& state, const Consensus::Params& consensusParams, bool fCheckPOW = true)
 {
-    // Check proof of work matches claimed amount
-    if (fCheckPOW && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
+    if (block.IsAuxpow()) {
+        if (VersionChainId(block.nVersion) != consensusParams.nAuxpowChainId)
+            return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "auxpow-chainid", "auxpow chain id mismatch");
+        if (!block.auxpow || !block.auxpow->Check(block.GetHash(), consensusParams.nAuxpowChainId))
+            return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "auxpow", "invalid auxpow");
+        if (fCheckPOW && !CheckProofOfWork(block.auxpow->GetParentBlockHash(), block.nBits, consensusParams))
+            return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "high-hash", "proof of work failed");
+    } else if (fCheckPOW && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams)) {
         return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "high-hash", "proof of work failed");
+    }
 
     return true;
 }
@@ -3443,9 +3459,13 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, CValidationSta
     if (block.GetBlockTime() <= pindexPrev->GetMedianTimePast())
         return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "time-too-old", "block's timestamp is too early");
 
-    // Check timestamp
-    if (block.GetBlockTime() > nAdjustedTime + MAX_FUTURE_BLOCK_TIME)
+    // From the ASERT activation, timestamps may be at most 10 minutes ahead.
+    const int64_t maxFuture = (nHeight >= consensusParams.nASERTHeight) ? 10 * 60 : MAX_FUTURE_BLOCK_TIME;
+    if (block.GetBlockTime() > nAdjustedTime + maxFuture)
         return state.Invalid(ValidationInvalidReason::BLOCK_TIME_FUTURE, false, REJECT_INVALID, "time-too-new", "block timestamp too far in the future");
+
+    if (nHeight < consensusParams.nASERTHeight && block.IsAuxpow())
+        return state.Invalid(ValidationInvalidReason::BLOCK_INVALID_HEADER, false, REJECT_INVALID, "auxpow-too-early", "auxpow before activation");
 
     // Reject outdated version blocks when 95% (75% on testnet) of the network has upgraded:
     // check for version 2, 3 and 4 upgrades

@@ -93,6 +93,16 @@ struct Params {
     int64_t nPowTargetTimespan4;
     int64_t nPowTargetSpacing4Height;
     int64_t nPowTargetTimespan4Height;
+    /** First block that uses ASERT instead of Dark Gravity Wave. */
+    int nASERTHeight;
+    int64_t nASERTHalfLife;
+    int64_t nASERTSpacing;
+    /** Stall easing starts after this many seconds, then doubles the target every nStallStep. */
+    int64_t nStallDelay;
+    int64_t nStallStep;
+    /** Compact target of the easiest allowed block (difficulty floor). */
+    uint32_t nMinDifficultyBits;
+    int32_t nAuxpowChainId;
     int64_t DifficultyAdjustmentInterval() const { return nPowTargetTimespan / nPowTargetSpacing; }
     uint256 nMinimumChainWork;
     uint256 defaultAssumeValid;

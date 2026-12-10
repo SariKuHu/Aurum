@@ -8,10 +8,14 @@
 #include <hash.h>
 #include <tinyformat.h>
 #include <crypto/common.h>
+#include <version.h>
 
 uint256 CBlockHeader::GetHash() const
 {
-    return SerializeHash(*this);
+    // Merge-mining data is committed by the auxpow merkle link, not by this hash.
+    CHashWriter ss(SER_GETHASH, PROTOCOL_VERSION);
+    ss << nVersion << hashPrevBlock << hashMerkleRoot << nTime << nBits << nNonce;
+    return ss.GetHash();
 }
 
 std::string CBlock::ToString() const

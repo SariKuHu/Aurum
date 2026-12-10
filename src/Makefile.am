@@ -83,6 +83,7 @@ BENCHMARKS =
 
 if BUILD_BITCOIND
   bin_PROGRAMS += aurumd
+  noinst_PROGRAMS += acg-prove
 endif
 
 if BUILD_BITCOIN_CLI
@@ -103,6 +104,7 @@ BITCOIN_CORE_H = \
   addrdb.h \
   addrman.h \
   attributes.h \
+  auxpow.h \
   banman.h \
   base58.h \
   bech32.h \
@@ -445,6 +447,7 @@ libbitcoin_consensus_a_SOURCES = \
 libbitcoin_common_a_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
 libbitcoin_common_a_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 libbitcoin_common_a_SOURCES = \
+  auxpow.cpp \
   base58.cpp \
   bech32.cpp \
   bloom.cpp \
@@ -554,6 +557,12 @@ aurumd_LDADD = \
   $(LIBSECP256K1)
 
 aurumd_LDADD += $(BOOST_LIBS) $(BDB_LIBS) $(CRYPTO_LIBS) $(MINIUPNPC_LIBS) $(EVENT_PTHREADS_LIBS) $(EVENT_LIBS) $(ZMQ_LIBS)
+
+acg_prove_SOURCES = acg_prove.cpp
+acg_prove_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+acg_prove_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+acg_prove_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS)
+acg_prove_LDADD = $(aurumd_LDADD)
 
 # aurum-cli binary #
 aurum_cli_SOURCES = bitcoin-cli.cpp

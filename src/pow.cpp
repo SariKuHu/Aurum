@@ -13,9 +13,97 @@
 
 
 
+static arith_uint256 CalculateASERT(const arith_uint256& refTarget, int64_t nTimeDiff, const Consensus::Params& params)
+{
+    const arith_uint256 powLimit = UintToArith256(params.powLimit);
+    static_assert(int64_t(-1) >> 1 == int64_t(-1), "ASERT needs an arithmetic right shift");
+
+    // new_target = old_target * 2^((dt - spacing) / halflife), aserti3-2d integer form.
+    // Anchor is the previous block only, so one slow interval does not cheapen every later block.
+    const int64_t num = (nTimeDiff - params.nASERTSpacing) * 65536;
+    const int64_t exponent = num / params.nASERTHalfLife;
+    int64_t shifts = exponent >> 16;
+    const uint16_t frac = static_cast<uint16_t>(exponent & 0xffff);
+    const uint32_t factor = 65536u + static_cast<uint32_t>((
+        195766423245049ull * frac
+        + 971821376ull * frac * frac
+        + 5127ull * frac * frac * frac
+        + (1ull << 47)) >> 48);
+
+    arith_uint256 next;
+    if (refTarget.bits() > 240) {
+        next = powLimit;
+    } else {
+        next = refTarget;
+        next *= factor;
+    }
+
+    shifts -= 16;
+    if (shifts <= 0) {
+        const int64_t right = -shifts;
+        if (right >= 256)
+            next = arith_uint256(1);
+        else
+            next >>= static_cast<unsigned int>(right);
+    } else {
+        const unsigned int left = static_cast<unsigned int>(shifts);
+        if (left >= 256 || next.bits() + left > 256)
+            next = powLimit;
+        else
+            next <<= left;
+    }
+
+    if (next == 0)
+        next = arith_uint256(1);
+    else if (next > powLimit)
+        next = powLimit;
+    return next;
+}
+
+static unsigned int GetNextASERTWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader* pblock, const Consensus::Params& params)
+{
+    const int64_t dtOwn = static_cast<int64_t>(pblock->nTime) - static_cast<int64_t>(pindexLast->nTime);
+    // The first completed 15-minute step is what turns a long wait into an easier block.
+    // Shorter gaps keep the ordinary one-block-lag ASERT adjustment.
+    const int64_t stallAt = params.nStallDelay + params.nStallStep;
+
+    arith_uint256 refTarget;
+    refTarget.SetCompact(pindexLast->nBits);
+
+    // Ordinary adjustment always uses the previous block's own solve time.
+    // A long wait then eases that result: one doubling per completed 15 minutes after the first hour.
+    const CBlockIndex* pindexPrev = pindexLast->pprev;
+    const int64_t dtPrev = pindexPrev
+        ? static_cast<int64_t>(pindexLast->nTime) - static_cast<int64_t>(pindexPrev->nTime)
+        : params.nASERTSpacing;
+    arith_uint256 next = CalculateASERT(refTarget, dtPrev, params);
+    if (dtOwn >= stallAt) {
+        const int64_t steps = (dtOwn - params.nStallDelay) / params.nStallStep;
+        if (steps > 0) {
+            const arith_uint256 powLimit = UintToArith256(params.powLimit);
+            const unsigned int left = static_cast<unsigned int>(steps);
+            if (steps >= 256 || next.bits() + left > 256)
+                next = powLimit;
+            else
+                next <<= left;
+            if (next > powLimit)
+                next = powLimit;
+        }
+    }
+
+    arith_uint256 floorTarget;
+    floorTarget.SetCompact(params.nMinDifficultyBits);
+    if (next > floorTarget)
+        next = floorTarget;
+    return next.GetCompact();
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
 //    assert(pindexLast != nullptr);
+
+    if (pindexLast->nHeight + 1 >= params.nASERTHeight)
+        return GetNextASERTWorkRequired(pindexLast, pblock, params);
 
     if (pindexLast->nHeight + 1 < params.nDGW2Height) {
         return DarkGravityWave(pindexLast, params);

@@ -13,6 +13,7 @@
 #include <tinyformat.h>
 #include <uint256.h>
 
+#include <memory>
 #include <vector>
 
 /**
@@ -182,6 +183,14 @@ public:
     uint32_t nBits;
     uint32_t nNonce;
 
+    /** Merge-mining proof for headers we serve after a restart. Null on pre-fork blocks. */
+    std::shared_ptr<CAuxPow> auxpow;
+
+    bool IsAuxpow() const
+    {
+        return VersionIsAuxpow(nVersion);
+    }
+
     //! (memory only) Sequential id assigned to distinguish order in which blocks are received.
     int32_t nSequenceId;
 
@@ -209,6 +218,7 @@ public:
         nTime          = 0;
         nBits          = 0;
         nNonce         = 0;
+        auxpow.reset();
     }
 
     CBlockIndex()
@@ -225,6 +235,7 @@ public:
         nTime          = block.nTime;
         nBits          = block.nBits;
         nNonce         = block.nNonce;
+        auxpow         = block.auxpow;
     }
 
     FlatFilePos GetBlockPos() const {
@@ -255,6 +266,7 @@ public:
         block.nTime          = nTime;
         block.nBits          = nBits;
         block.nNonce         = nNonce;
+        block.auxpow         = auxpow;
         return block;
     }
 
@@ -383,6 +395,15 @@ public:
         READWRITE(nTime);
         READWRITE(nBits);
         READWRITE(nNonce);
+        if (VersionIsAuxpow(nVersion)) {
+            if (ser_action.ForRead())
+                auxpow.reset();
+            if (!auxpow)
+                auxpow.reset(new CAuxPow());
+            READWRITE(*auxpow);
+        } else if (ser_action.ForRead()) {
+            auxpow.reset();
+        }
     }
 
     uint256 GetBlockHash() const

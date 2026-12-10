@@ -5,6 +5,7 @@
 
 #include <txdb.h>
 
+#include <auxpow.h>
 #include <pow.h>
 #include <random.h>
 #include <shutdown.h>
@@ -273,9 +274,16 @@ bool CBlockTreeDB::LoadBlockIndexGuts(const Consensus::Params& consensusParams, 
                 pindexNew->nNonce         = diskindex.nNonce;
                 pindexNew->nStatus        = diskindex.nStatus;
                 pindexNew->nTx            = diskindex.nTx;
+                pindexNew->auxpow         = diskindex.auxpow;
 
-                if (!CheckProofOfWork(pindexNew->GetBlockHash(), pindexNew->nBits, consensusParams))
+                if (pindexNew->IsAuxpow()) {
+                    if (!pindexNew->auxpow
+                        || !pindexNew->auxpow->Check(pindexNew->GetBlockHash(), consensusParams.nAuxpowChainId)
+                        || !CheckProofOfWork(pindexNew->auxpow->GetParentBlockHash(), pindexNew->nBits, consensusParams))
+                        return error("%s: AuxPoW check failed: %s", __func__, pindexNew->ToString());
+                } else if (!CheckProofOfWork(pindexNew->GetBlockHash(), pindexNew->nBits, consensusParams)) {
                     return error("%s: CheckProofOfWork failed: %s", __func__, pindexNew->ToString());
+                }
 
                 pcursor->Next();
             } else {

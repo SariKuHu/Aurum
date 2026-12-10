@@ -1,0 +1,6 @@
+[Unit]
+Description=Aurum tip age check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/acg-tip-watch.sh

@@ -87,6 +87,13 @@ public:
         consensus.nDGW3Height = 46846;
         consensus.nDGW4Height = 46895;
         consensus.nDGW5Height = 96660;
+        consensus.nASERTHeight = 252214;
+        consensus.nASERTHalfLife = 2 * 60 * 60;
+        consensus.nASERTSpacing = 10 * 60;
+        consensus.nStallDelay = 60 * 60;
+        consensus.nStallStep = 15 * 60;
+        consensus.nMinDifficultyBits = 0x1b00a7c5;
+        consensus.nAuxpowChainId = 0x4143;
 
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = 1199145601;
@@ -119,9 +126,7 @@ public:
 
 
         vSeeds.emplace_back("node01.aurumcrypto.gold");
-        vSeeds.emplace_back("node02.aurumcrypto.gold");
         vSeeds.emplace_back("node03.aurumcrypto.gold");
-        vSeeds.emplace_back("node04.aurumcrypto.gold");
 
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,83);
@@ -157,6 +162,7 @@ public:
                 { 46547, uint256S("0x00000000000000002b16b71c810709d15257a0b6bd4b636fc993eaf800141964")},
                 { 76195, uint256S("0x0000000000000015c6576202a212fb53b4475103c50dd88454c6995b2860cd94")},
                 { 76325, uint256S("0x000000000000002416e5fde51c5fc94a9209220813310e5c0e0d36e660515e40")},
+                { 252214, uint256S("0x5de0a8346f51a75b7bcc86a0834398ece207c5994a588d046efd477c71edbdde")},
             }
         };
 
@@ -185,6 +191,13 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0; // segwit activation height + miner confirmation window
+        consensus.nASERTHeight = 2147483647;
+        consensus.nASERTHalfLife = 2 * 60 * 60;
+        consensus.nASERTSpacing = 10 * 60;
+        consensus.nStallDelay = 60 * 60;
+        consensus.nStallStep = 15 * 60;
+        consensus.nMinDifficultyBits = 0x1b00a7c5;
+        consensus.nAuxpowChainId = 0x4143;
         consensus.powLimit = uint256S("00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespan = 1 * 60;
         consensus.nPowTargetSpacing = 1 * 60;
@@ -220,9 +233,7 @@ public:
         //vSeeds.clear();
 
         vSeeds.emplace_back("node01.aurumcrypto.gold");
-        vSeeds.emplace_back("node02.aurumcrypto.gold");
         vSeeds.emplace_back("node03.aurumcrypto.gold");
-        vSeeds.emplace_back("node04.aurumcrypto.gold");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,127);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,65);
@@ -270,6 +281,13 @@ public:
         consensus.CSVHeight = 0; // CSV activated on regtest (Used in rpc activation tests)
         consensus.SegwitHeight = 0; // SEGWIT is always activated on regtest unless overridden
         consensus.MinBIP9WarningHeight = 0;
+        consensus.nASERTHeight = 2147483647;
+        consensus.nASERTHalfLife = 2 * 60 * 60;
+        consensus.nASERTSpacing = 10 * 60;
+        consensus.nStallDelay = 60 * 60;
+        consensus.nStallStep = 15 * 60;
+        consensus.nMinDifficultyBits = 0x1b00a7c5;
+        consensus.nAuxpowChainId = 0x4143;
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespan = 1 * 60;
         consensus.nPowTargetSpacing = 1 * 60;

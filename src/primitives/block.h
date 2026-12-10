@@ -6,9 +6,12 @@
 #ifndef BITCOIN_PRIMITIVES_BLOCK_H
 #define BITCOIN_PRIMITIVES_BLOCK_H
 
+#include <auxpow.h>
 #include <primitives/transaction.h>
 #include <serialize.h>
 #include <uint256.h>
+
+#include <memory>
 
 /** Nodes collect new transactions into a block, hash them into a hash tree,
  * and scan through nonce values to make the block's hash satisfy proof-of-work
@@ -28,9 +31,17 @@ public:
     uint32_t nBits;
     uint32_t nNonce;
 
+    /** Present only when VersionIsAuxpow(nVersion). Not part of the block hash. */
+    std::shared_ptr<CAuxPow> auxpow;
+
     CBlockHeader()
     {
         SetNull();
+    }
+
+    bool IsAuxpow() const
+    {
+        return VersionIsAuxpow(nVersion);
     }
 
     ADD_SERIALIZE_METHODS;
@@ -43,6 +54,15 @@ public:
         READWRITE(nTime);
         READWRITE(nBits);
         READWRITE(nNonce);
+        // Auxpow is not part of the 80-byte block hash. GetHash() hashes those
+        // fields directly. Size and network serialization include the proof.
+        if (ser_action.ForRead())
+            auxpow.reset();
+        if (IsAuxpow()) {
+            if (!auxpow)
+                auxpow.reset(new CAuxPow());
+            READWRITE(*auxpow);
+        }
     }
 
     void SetNull()
@@ -53,6 +73,7 @@ public:
         nTime = 0;
         nBits = 0;
         nNonce = 0;
+        auxpow.reset();
     }
 
     bool IsNull() const
@@ -113,6 +134,7 @@ public:
         block.nTime          = nTime;
         block.nBits          = nBits;
         block.nNonce         = nNonce;
+        block.auxpow         = auxpow;
         return block;
     }
 
