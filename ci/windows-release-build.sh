@@ -8,13 +8,8 @@ cd /src
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
 
-if [ -f /etc/apt/sources.list ]; then
-  sed -i \
-    -e 's|https\?://archive.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
-    -e 's|https\?://security.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
-    /etc/apt/sources.list
-fi
-
+# Ubuntu 18.04 packages are still on archive.ubuntu.com. Do not rewrite
+# sources.list to old-releases; that mirror 404s for bionic.
 apt-get update
 apt-get install -y \
   build-essential \
